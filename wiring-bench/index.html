@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Control cabinet wiring bench · Mechatronics Virtual Lab</title>
+  <meta name="description" content="Wire a control cabinet, run a three-phase motor and find faults with a multimeter, clamp meter and insulation tester. In the browser." />
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="lab-bench.css" />
+  <link rel="stylesheet" href="../shared/nav.css" />
+  <script src="../shared/i18n.js"></script>
+</head>
+<body class="lab-body">
+  <div class="lab-shell">
+    <!-- HEADER -->
+    <header class="lab-header">
+      <div class="lab-title-block">
+        <h1 data-vi="🛠️ Bàn đấu dây tủ điện">🛠️ Control cabinet wiring bench</h1>
+        <div class="sub" data-vi="Tự kéo dây, đóng điện, đo bằng đồng hồ vạn năng, ampe kìm và máy đo cách điện, rồi tìm lỗi.">
+          Wire it, switch it on, measure with multimeter, clamp meter and insulation tester, then find the fault.
+        </div>
+      </div>
+      <nav class="lab-nav-links">
+        <a href="../" data-keep-lang data-vi="← Phòng lab ảo">← Virtual lab</a>
+        <span class="lang-switch" data-lang-switch></span>
+      </nav>
+    </header>
+
+    <!-- TOOLBAR -->
+    <section class="lab-toolbar">
+      <div class="toolbar-group">
+        <button type="button" class="mode-btn active" data-mode="wiring" data-vi="🔌 Tự đấu dây &amp; vận hành">🔌 Wire &amp; operate</button>
+        <button type="button" class="mode-btn" data-mode="troubleshoot" data-vi="🩺 Đo kiểm &amp; tìm lỗi">🩺 Measure &amp; find faults</button>
+      </div>
+
+      <div class="toolbar-group">
+        <label for="preset-select" style="font-size:12px;font-weight:700;" data-vi="Bài thực hành:">Exercise:</label>
+        <select id="preset-select" class="lab-select"></select>
+        <button type="button" class="action-btn danger" id="clear-wires-btn" data-vi="🧹 Xóa hết dây">🧹 Remove all wires</button>
+      </div>
+
+      <div class="toolbar-group">
+        <button type="button" class="power-toggle" id="main-power-btn"></button>
+      </div>
+
+      <div class="toolbar-group">
+        <span style="font-size:12px;font-weight:700;" data-vi="Công cụ:">Tools:</span>
+        <button type="button" class="tool-btn active" data-tool="wire" data-vi="✏️ Kéo dây">✏️ Wire</button>
+        <button type="button" class="tool-btn" data-tool="unwire" data-vi="✂️ Tháo dây">✂️ Unwire</button>
+        <button type="button" class="tool-btn" data-tool="probe_red" style="color:#b91c1c;" data-vi="📍 Que đỏ">📍 Red probe</button>
+        <button type="button" class="tool-btn" data-tool="probe_black" data-vi="📍 Que đen">📍 Black probe</button>
+        <button type="button" class="tool-btn" data-tool="clamp" data-vi="🧲 Kẹp ampe kìm">🧲 Clamp meter</button>
+        <button type="button" class="tool-btn" data-tool="gossen_plus" style="color:#c2410c;" data-vi="⚡ Cách điện (+)">⚡ Insulation (+)</button>
+        <button type="button" class="tool-btn" data-tool="gossen_minus" style="color:#0369a1;" data-vi="⚡ Cách điện (-)">⚡ Insulation (-)</button>
+      </div>
+
+      <div class="toolbar-group">
+        <span style="font-size:12px;font-weight:700;" data-vi="Màu dây:">Wire colour:</span>
+        <div id="wire-swatches" style="display:flex;gap:5px;"></div>
+        <label style="font-size:11.5px;margin-left:6px;display:flex;align-items:center;gap:4px;">
+          <span data-vi="Độ rõ dây">Opacity</span>
+          <input type="range" id="wire-opacity" min="25" max="100" value="85" style="width:65px;" />
+        </label>
+      </div>
+    </section>
+
+    <!-- MISSION BANNER -->
+    <section class="mission-banner" id="mission-banner">
+      <div class="mission-text" id="mission-text"></div>
+      <div class="hint-badge" data-vi="Mẹo: nhấn chuột phải vào sợi dây để tháo nhanh • Dùng nút &quot;Giữ&quot; trên S0/S1 để đo khi đang giữ nút.">Tip: right-click a wire to remove it • Use "Hold" on S0/S1 to keep a button pressed while you measure.</div>
+    </section>
+
+    <!-- WORKSPACE: LEFT PANELBOARD + RIGHT DOCK -->
+    <div class="lab-workspace">
+      <section class="cabinet-board" id="cabinet-board">
+        <svg class="wire-svg-layer" id="wire-layer"></svg>
+        <div class="din-row" id="din-row-1"></div>
+        <div class="din-row" id="din-row-2"></div>
+        <div class="din-row" id="din-row-3"></div>
+        <div class="din-row" id="din-row-4"></div>
+      </section>
+
+      <aside class="dock-panel">
+        <!-- MYSTERY CHALLENGE -->
+        <div class="dock-card mystery-card" id="mystery-card" style="display:none;">
+          <h2>
+            <span data-vi="🎯 Tìm lỗi tủ điện">🎯 Fault finding</span>
+            <button type="button" class="action-btn success" id="btn-start-mystery" data-vi="🎲 Tạo ca lỗi mới">🎲 New fault case</button>
+          </h2>
+          <p style="font-size:12px;margin:0 0 8px;" data-vi="Hệ thống gài ẩn 1 lỗi thực tế vào tủ điện. Hãy đo bằng &lt;strong&gt;đồng hồ vạn năng, ampe kìm hoặc máy đo cách điện&lt;/strong&gt; rồi chọn đúng nguyên nhân:">
+            One realistic fault is hidden in the cabinet. Measure with the <strong>multimeter, clamp meter or insulation tester</strong>, then choose the cause:
+          </p>
+          <select id="mystery-guess" class="lab-select" style="width:100%;margin-bottom:7px;"></select>
+          <button type="button" class="action-btn success" id="btn-submit-mystery" style="width:100%;" data-vi="✅ Xác nhận chẩn đoán">✅ Submit diagnosis</button>
+          <div id="mystery-result" class="mystery-result"></div>
+        </div>
+
+        <!-- MULTIMETER VOM -->
+        <div class="dock-card">
+          <h2>
+            <span data-vi="📟 Đồng hồ vạn năng (Multimeter)">📟 Multimeter</span>
+            <label style="font-size:11px;font-weight:600;cursor:pointer;">
+              <input type="checkbox" id="vom-beep-toggle" /> <span data-vi="Loa bíp">Beeper</span>
+            </label>
+          </h2>
+          <div class="lcd-readout" id="vom-lcd">
+            <div class="lcd-main" id="vom-main">OFF</div>
+            <div class="lcd-sub" id="vom-sub"></div>
+          </div>
+          <div style="font-size:11px;color:#475569;margin-bottom:6px;" id="vom-probes-lbl"></div>
+          <div class="dial-grid">
+            <button type="button" class="dial-btn active" data-vom-dial="OFF">OFF</button>
+            <button type="button" class="dial-btn" data-vom-dial="VAC">V~ (AC)</button>
+            <button type="button" class="dial-btn" data-vom-dial="VDC">V⎓ (DC)</button>
+            <button type="button" class="dial-btn" data-vom-dial="OHM">Ω</button>
+            <button type="button" class="dial-btn" data-vom-dial="CONT" data-vi="🔊 Thông mạch">🔊 Continuity</button>
+            <button type="button" class="dial-btn" data-vom-dial="OFF" style="opacity:0.4;" disabled>--</button>
+          </div>
+          <div class="ctrl-row" style="justify-content:space-between;">
+            <div class="ctrl-row">
+              <span style="font-size:11px;font-weight:700;" data-vi="Lỗ dây đỏ:">Red socket:</span>
+              <button type="button" class="dial-btn active" data-vom-jack="V_OHM">V/Ω/mA</button>
+              <button type="button" class="dial-btn" data-vom-jack="10A" style="color:#b91c1c;">10A</button>
+            </div>
+            <div class="ctrl-row">
+              <button type="button" class="mini-btn test-btn" id="vom-fix-fuse" style="display:none;" data-vi="🔧 Thay cầu chì">🔧 Replace fuse</button>
+              <button type="button" class="mini-btn" id="vom-clear-probes" data-vi="Nhấc que">Lift probes</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- CLAMP METER -->
+        <div class="dock-card">
+          <h2>
+            <span data-vi="🧲 Ampe kìm (Stromzange)">🧲 Clamp meter (Stromzange)</span>
+            <button type="button" class="mini-btn" id="clamp-toggle"></button>
+          </h2>
+          <div class="lcd-readout" id="clamp-lcd">
+            <div class="lcd-main" id="clamp-main">OFF</div>
+            <div class="lcd-sub" id="clamp-sub"></div>
+          </div>
+        </div>
+
+        <!-- INSULATION TESTER -->
+        <div class="dock-card">
+          <h2>
+            <span data-vi="⚡ Đo cách điện (Isolationsmessgerät)">⚡ Insulation tester (Isolationsmessgerät)</span>
+            <button type="button" class="mini-btn" id="gossen-toggle"></button>
+          </h2>
+          <div class="lcd-readout" id="gossen-lcd">
+            <div class="lcd-main" id="gossen-main">--- MΩ</div>
+            <div class="lcd-sub" id="gossen-sub"></div>
+          </div>
+          <div class="ctrl-row" style="justify-content:space-between;">
+            <label style="font-size:11.5px;font-weight:700;"><span data-vi="Áp thử DC:">Test voltage:</span>
+              <select id="gossen-voltage" class="lab-select">
+                <option value="250">250 V DC</option>
+                <option value="500" selected>500 V DC</option>
+                <option value="1000">1000 V DC</option>
+              </select>
+            </label>
+            <button type="button" class="mini-btn" id="gossen-clear" data-vi="Tháo kẹp">Remove clips</button>
+          </div>
+        </div>
+
+        <!-- FAULT INJECTION -->
+        <div class="dock-card" id="fault-card">
+          <h2><span data-vi="🛠️ Gài lỗi thủ công">🛠️ Inject a fault yourself</span></h2>
+          <div class="fault-list" id="fault-list"></div>
+        </div>
+
+        <!-- EVENT LOG -->
+        <div class="dock-card">
+          <h2><span data-vi="📋 Nhật ký vận hành &amp; an toàn">📋 Operation &amp; safety log</span></h2>
+          <div class="log-box" id="event-log"></div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <script src="circuit-engine.js"></script>
+  <script src="lab-ui.js"></script>
+</body>
+</html>

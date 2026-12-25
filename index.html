@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mechatronics Virtual Lab</title>
+<meta name="description" content="Wire a control cabinet, program an S7-1200 in ladder logic and find faults in a sorting station. Everything runs in the browser.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 1v4M8 15v-4M8 11L4.5 5.5' stroke='%2312a150' stroke-width='2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="shared/nav.css">
+<script src="shared/i18n.js"></script>
+<style>
+/* Light = the plotted sheet, dark = the CAD canvas. Signal flow uses the TIA Portal monitoring green. */
+:root { color-scheme: light dark;
+  --sheet: light-dark(#ffffff, #212830); --ink: light-dark(#14191f, #eef2f5); --soft: light-dark(#4d5863, #a9b5c0);
+  --thin: light-dark(#c3cad1, #46525e); --pen: light-dark(#1f56b3, #7db4ff); --flow: light-dark(#0f9448, #35d07f); --stop: light-dark(#c62f1c, #ff7565); }
+* { box-sizing: border-box; min-width: 0; }
+body { margin: 0; background: var(--sheet); color: var(--ink); font: 17px/1.55 "IBM Plex Sans", system-ui, sans-serif; }
+.wrap { max-width: 1180px; margin: 0 auto; padding: 20px clamp(16px, 4vw, 40px) 40px; }
+a { color: var(--pen); text-underline-offset: 3px; }
+:focus-visible { outline: 3px solid var(--pen); outline-offset: 3px; }
+h1, h2 { font-family: Barlow, "Arial Narrow", sans-serif; font-weight: 600; line-height: 1.08; letter-spacing: -.01em; margin: 0; text-wrap: balance; }
+h1 { font-size: clamp(36px, 5.2vw, 60px); }
+h2 { font-size: 25px; }
+p { margin: 0; }
+
+.hero { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: clamp(24px, 4vw, 56px); align-items: center; padding: clamp(16px, 3vw, 36px) 0 clamp(36px, 6vw, 72px); }
+.hero .lead { margin-top: 18px; font-size: 19px; color: var(--soft); max-width: 34ch; }
+.say { margin-top: 26px; padding-left: 14px; border-left: 3px solid var(--flow); min-height: 3.2em; max-width: 42ch; }
+
+.plan { width: 100%; height: auto; display: block; font: 500 15px "IBM Plex Sans", sans-serif; fill: var(--ink); user-select: none; -webkit-user-select: none; }
+.plan :is(path, line, circle, rect) { fill: none; stroke: var(--ink); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.plan .aux { stroke-width: 1.3; stroke-dasharray: 5 5; }
+.plan .live { stroke: var(--flow); stroke-width: 4.2; }
+.plan .num { font-size: 12.5px; fill: var(--soft); }
+.plan .lamp.live { fill: color-mix(in srgb, var(--flow) 30%, transparent); }
+.plan .blade { transition: transform .09s ease-out; transform-box: view-box; }
+.key { cursor: pointer; touch-action: none; }
+.key .cap { fill: var(--sheet); stroke-width: 2.4; }
+.key .hit { fill: transparent; stroke: none; }
+.key text { font-weight: 600; font-size: 17px; text-anchor: middle; }
+.key.s1 .cap { stroke: var(--flow); } .key.s0 .cap { stroke: var(--stop); }
+.key.s1 text { fill: var(--flow); } .key.s0 text { fill: var(--stop); }
+.key:hover .cap { fill: color-mix(in srgb, currentColor 7%, var(--sheet)); }
+.key.down .cap { transform: translateX(6px); }
+.rotor { transform-origin: 482px 262px; }
+.run .rotor { animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.tools { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(20px, 3vw, 36px); }
+.tool { display: flex; flex-direction: column; gap: 10px; color: inherit; text-decoration: none; }
+.tool img { width: 100%; height: auto; aspect-ratio: 16 / 10; object-fit: cover; object-position: top left; display: block; border: 1.5px solid var(--ink); }
+.tool h2 { color: var(--pen); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 5px; text-decoration-color: color-mix(in srgb, var(--pen) 35%, transparent); margin-top: 6px; }
+.tool:hover h2 { text-decoration-color: currentColor; }
+.tool p { color: var(--soft); }
+
+/* Title block, as on the bottom right of a technical drawing */
+.block { margin: clamp(40px, 6vw, 72px) 0 0 auto; max-width: 760px; border: 2px solid var(--ink); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); font-size: 15px; }
+.block div { padding: 8px 12px 10px; border-right: 1px solid var(--thin); border-bottom: 1px solid var(--thin); }
+.block div:nth-child(3n) { border-right: 0; } .block div:nth-last-child(-n+3) { border-bottom: 0; }
+.block dt { font-size: 13px; color: var(--soft); } .block dd { margin: 0; }
+
+@media (max-width: 820px) {
+  .hero, .tools { grid-template-columns: minmax(0, 1fr); }
+  .hero .lead { max-width: none; }
+  .block { grid-template-columns: minmax(0, 1fr); } .block div, .block div:nth-last-child(-n+3) { border-right: 0; border-bottom: 1px solid var(--thin); } .block div:last-child { border-bottom: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .run .rotor { animation: none; } .plan .blade { transition: none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav class="lab-nav" aria-label="Page"><a href="https://github.com/ethantr998-blip/mechatronics-virtual-lab" data-vi="Mã nguồn trên GitHub">Source on GitHub</a><span class="lang-switch" data-lang-switch></span></nav>
+
+  <main>
+    <section class="hero">
+      <div>
+        <h1 data-vi="Xưởng cơ điện tử ngay trong trình duyệt">A mechatronics workshop in your browser</h1>
+        <p class="lead" data-vi="Đấu dây tủ điện, lập trình PLC và tìm lỗi. Không cần cài đặt.">Wire a control cabinet, program a PLC, find faults. Nothing to install.</p>
+        <p class="say" id="say" aria-live="polite"></p>
+      </div>
+
+      <svg class="plan" id="plan" viewBox="0 0 580 440" role="group" aria-label="Self-holding contactor circuit with two push buttons">
+        <!-- rails -->
+        <path data-live="always" d="M70 34H398"/><text x="38" y="40">L1</text>
+        <path d="M70 410H398"/><text x="42" y="416">N</text>
+        <!-- control path: S0 (NC), S1 (NO) with K1 13-14 in parallel, coil -->
+        <path data-live="always" d="M170 34V92"/>
+        <path data-live="always" d="M170 92h15"/>
+        <path class="blade" id="bS0" data-live="s0" d="M170 130L183 86"/>
+        <path data-live="s0" d="M170 130V172M170 156H262V172"/>
+        <path class="blade" id="bS1" data-live="s1" d="M170 210L152 174"/>
+        <path class="blade" data-k data-live="k" d="M262 210L244 174"/>
+        <path data-live="coil" d="M170 210V282M262 210V230H170"/>
+        <rect data-live="coil" x="138" y="282" width="64" height="40"/>
+        <path data-live="coil" d="M170 322V410"/>
+        <text x="210" y="308">−K1</text>
+        <text x="272" y="196">−K1</text><text class="num" x="268" y="176">13</text><text class="num" x="268" y="218">14</text>
+        <text class="num" x="176" y="276">A1</text><text class="num" x="176" y="338">A2</text>
+        <!-- lamp path -->
+        <path data-live="always" d="M372 34V172"/>
+        <path class="blade" data-k data-live="k" d="M372 210L354 174"/>
+        <path data-live="k" d="M372 210V280"/>
+        <circle class="lamp" data-live="k" cx="372" cy="302" r="22"/><path data-live="k" d="M356.5 286.5L387.5 317.5M387.5 286.5L356.5 317.5"/>
+        <path data-live="k" d="M372 324V410"/>
+        <text x="382" y="196">−K1</text><text x="402" y="308">−P1</text>
+        <!-- power circuit: three phases of their own -->
+        <text x="460" y="22" text-anchor="end">L1</text><text x="482" y="22" text-anchor="middle">L2</text><text x="504" y="22">L3</text>
+        <path data-live="always" d="M460 34V120M482 34V120M504 34V120"/>
+        <path class="blade" data-k data-live="k" d="M460 158L446 122"/><path class="blade" data-k data-live="k" d="M482 158L468 122"/><path class="blade" data-k data-live="k" d="M504 158L490 122"/>
+        <path data-live="k" d="M460 158V224M482 158V216M504 158V224"/>
+        <circle data-live="k" cx="482" cy="262" r="46"/>
+        <g class="rotor"><path data-live="k" d="M482 262V232M482 262L508 277M482 262L456 277"/></g>
+        <text x="482" y="334" text-anchor="middle">−M1</text><text x="516" y="146">−K1</text>
+        <!-- buttons -->
+        <path class="aux" d="M100 108H174"/><path class="aux" d="M100 192H158"/>
+        <g class="key s0" id="S0" tabindex="0" role="button" aria-label="S0, stop button">
+          <rect class="cap" x="52" y="84" width="48" height="48" rx="6"/><text x="76" y="114">S0</text><rect class="hit" x="36" y="74" width="84" height="66"/></g>
+        <g class="key s1" id="S1" tabindex="0" role="button" aria-label="S1, start button">
+          <rect class="cap" x="52" y="168" width="48" height="48" rx="6"/><text x="76" y="198">S1</text><rect class="hit" x="36" y="158" width="84" height="66"/></g>
+      </svg>
+    </section>
+
+    <section class="tools" aria-label="Tools">
+      <a class="tool" href="wiring-bench/" data-keep-lang>
+        <img src="docs/images/wiring-bench.png" width="1280" height="800" alt="Control cabinet with a wired direct-on-line starter">
+        <h2 data-vi="Bàn đấu dây tủ điện">Wiring bench</h2>
+        <p data-vi="Tự kéo từng sợi dây, đóng điện 400 V và cho động cơ chạy. Đo bằng đồng hồ vạn năng, ampe kìm, máy đo cách điện rồi tìm lỗi bị gài.">Place every wire yourself, switch on 400 V and run a motor. Measure with multimeter, clamp meter and insulation tester, then find a hidden fault.</p>
+      </a>
+      <a class="tool" href="plc-trainer/" data-keep-lang>
+        <img src="docs/images/plc-trainer.png" width="1280" height="800" alt="Ladder logic program with live signal flow">
+        <h2 data-vi="Luyện PLC S7-1200">PLC trainer</h2>
+        <p data-vi="Mười bài lập trình LAD, từ một bóng đèn tới đèn giao thông. Chương trình được chạy thử và chấm trên một CPU ảo.">Ten ladder logic lessons, from a single lamp to a traffic light. Your program is run and checked on a virtual S7-1200.</p>
+      </a>
+      <a class="tool" href="sorting-station/" data-keep-lang>
+        <img src="docs/images/sorting-station.png" width="1280" height="800" alt="Sorting station with conveyor, sensors and pneumatic cylinder">
+        <h2 data-vi="Trạm phân loại">Sorting station</h2>
+        <p data-vi="Lập trình băng tải tách kim loại và nhựa. Sau đó một lỗi thật bị gài vào, bạn chẩn đoán như trong kỳ thi AP2 của Đức.">Program a conveyor that separates metal from plastic. Then a fault is built in and you diagnose it as in the German AP2 exam.</p>
+      </a>
+    </section>
+  </main>
+
+  <footer>
+    <dl class="block">
+      <div><dt data-vi="Người thực hiện">Drawn by</dt><dd><a href="https://github.com/ethantr998-blip">Tran Gia Phat</a></dd></div>
+      <div><dt data-vi="Công nghệ">Made with</dt><dd data-vi="HTML, CSS, JavaScript, không thư viện">HTML, CSS, JavaScript, no libraries</dd></div>
+      <div><dt data-vi="Hỗ trợ">Assistance</dt><dd>AI, Claude Code</dd></div>
+      <div><dt data-vi="Chủ đề bài đấu dây">Wiring topics after</dt><dd data-vi="khóa video của PHAN ACADEMY">PHAN ACADEMY video course</dd></div>
+      <div><dt data-vi="Mục đích">Purpose</dt><dd data-vi="Học tập, không thay thế quy định an toàn điện">Learning. Never a substitute for safety rules on real equipment</dd></div>
+      <div><dt data-vi="Tên thương mại">Trademarks</dt><dd data-vi="S7-1200, TIA Portal thuộc Siemens">S7-1200 and TIA Portal belong to Siemens</dd></div>
+    </dl>
+  </footer>
+</div>
+
+<script>
+{
+  const $ = (id) => document.getElementById(id), plan = $("plan"), say = $("say");
+  const s = { S0: false, S1: false, k: false, stopped: false };
+  // One relay scan: K1 = NOT S0 AND (S1 OR K1)
+  function scan() {
+    const was = s.k;
+    s.k = !s.S0 && (s.S1 || s.k);
+    if (was && !s.k) s.stopped = true; if (s.k) s.stopped = false;
+    const live = { always: true, s0: !s.S0, s1: !s.S0 && (s.S1 || s.k), k: s.k, coil: s.k };
+    plan.querySelectorAll("[data-live]").forEach((e) => e.classList.toggle("live", live[e.dataset.live]));
+    // Blades swing around their lower end
+    $("bS0").setAttribute("d", s.S0 ? "M170 130L200 96" : "M170 130L183 86");
+    $("bS1").setAttribute("d", s.S1 ? "M170 210V172" : "M170 210L152 174");
+    $("bS1").classList.toggle("live", s.S1 && !s.S0);
+    plan.querySelectorAll("[data-k]").forEach((e) => { const [x, y] = e.dataset.at.split(","); e.setAttribute("d", s.k ? `M${x} ${y}V${y - 38}` : `M${x} ${y}L${x - 16} ${y - 36}`); });
+    plan.classList.toggle("run", s.k);
+    for (const n of ["S0", "S1"]) { $(n).classList.toggle("down", s[n]); $(n).setAttribute("aria-pressed", s[n]); }
+    say.textContent = s.S0 && s.S1 ? T("Nhấn cả hai: S0 thắng, contactor không hút. Đó là cách làm an toàn.", "Both pressed: S0 wins and the contactor stays out. That is the safe way.")
+      : s.S1 && s.k ? T("S1 cấp điện cho cuộn K1, tiếp điểm đóng lại. Giờ hãy thả S1.", "S1 powers the coil of K1 and its contacts close. Now let go of S1.")
+      : s.k ? T("K1 tự giữ qua tiếp điểm 13–14 của chính nó, động cơ vẫn chạy. Nhấn S0 để dừng.", "K1 holds itself through its own contact 13–14, so the motor keeps running. Press S0 to stop it.")
+      : s.S0 ? T("S0 ngắt mạch, K1 nhả và động cơ dừng.", "S0 breaks the circuit. K1 drops out and the motor stops.")
+      : s.stopped ? T("Thả S0 ra động cơ cũng không tự chạy lại. Phải nhấn S1 lần nữa.", "Releasing S0 does not restart the motor. It needs S1 again.")
+      : T("Thử ngay: nhấn giữ S1 trên bản vẽ.", "Try it: press and hold S1 in the drawing.");
+  }
+  plan.querySelectorAll("[data-k]").forEach((e) => { const m = /^M(\d+) (\d+)/.exec(e.getAttribute("d")); e.dataset.at = m[1] + "," + m[2]; });
+  for (const n of ["S0", "S1"]) {
+    const set = (v) => { if (s[n] !== v) { s[n] = v; scan(); } };
+    $(n).addEventListener("pointerdown", (e) => { e.preventDefault(); try { $(n).setPointerCapture(e.pointerId); } catch (_) {} set(true); });
+    for (const ev of ["pointerup", "pointercancel", "lostpointercapture"]) $(n).addEventListener(ev, () => set(false));
+    $(n).addEventListener("keydown", (e) => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); set(true); } });
+    $(n).addEventListener("keyup", (e) => { if (e.key === " " || e.key === "Enter") set(false); });
+    $(n).addEventListener("blur", () => set(false));
+  }
+  scan();
+}
+</script>
+</body>
+</html>
