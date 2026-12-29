@@ -1,0 +1,13 @@
+{
+  "name": "wiring-lab-3d",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs --public",
+    "test": "node --test ../tests/wiring-lab-3d.test.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0",
+    "three": "0.170.0"
+  }
+}

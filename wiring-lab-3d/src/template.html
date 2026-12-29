@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!--PRIVATE-->
+<title>Bảng đấu nối 3D</title>
+<meta name="claude:search" content="Phòng thực hành điện 3D chạy trong trình duyệt, dựng theo bảng CONTROL BOARD II. Người học kéo dây giữa các lỗ cắm, bật nguồn 400 V, đo bằng đồng hồ, chạy contactor, Timer và động cơ ba pha, tìm lỗi. Có tiếng Việt và tiếng Anh, kèm thuật ngữ Đức. Tương tự một electrical wiring simulator.">
+<!--/PRIVATE-->
+<!--PUBLIC-->
+<title>3D wiring lab · Mechatronics Virtual Lab</title>
+<meta name="description" content="A 3D training panel in the browser: plug every lead yourself, switch on 400 V, run contactors, timers and a three-phase motor, measure and find faults. English and Vietnamese.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 1v4M8 15v-4M8 11L4.5 5.5' stroke='%2327466b' stroke-width='2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+<!--/PUBLIC-->
+<style>/*CSS*/</style>
+</head>
+<body>
+<div id="stage"><canvas id="view" aria-label="3D training panel" data-vi-label="Bảng điện 3D"></canvas><div id="tags" aria-hidden="true"></div><div id="tip" hidden></div></div>
+<p id="boot" data-vi="Đang dựng bảng điện…">Building the panel…</p>
+<header id="top">
+  <!--PUBLIC--><a id="back" href="../" data-keep-lang aria-label="Back to the virtual lab" data-vi-label="Về phòng lab ảo"><svg viewBox="0 0 10 14" aria-hidden="true"><path d="M8 1.5L2.5 7 8 12.5"/></svg></a><!--/PUBLIC-->
+  <button id="pick" aria-haspopup="true"><b></b><i lang="de"></i><svg viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1.5l5 5 5-5"/></svg></button>
+  <nav id="mob"><button id="m-lesson" data-vi="Bài học">Exercise</button><button id="m-schem" data-vi="Sơ đồ">Drawing</button></nav>
+  <span id="lang" role="group" aria-label="Language" data-vi-label="Ngôn ngữ"><button data-lang="en" lang="en" aria-label="English">EN</button><button data-lang="vi" lang="vi" aria-label="Tiếng Việt">VI</button></span>
+  <div id="acts">
+    <button id="undo" data-vi="Hoàn tác">Undo</button><button id="repair" data-vi="Thay đồ hỏng">Replace parts</button><button id="reset" data-vi="Làm lại">Start over</button>
+    <button id="test" class="pri" data-vi="Nghiệm thu">Acceptance test</button>
+    <button id="power"><em></em><span data-vi="Nguồn đang tắt">Supply is off</span></button>
+  </div>
+</header>
+<aside id="left"><div id="lesson"></div><details id="logbox"><summary data-vi="Nhật ký sự cố">Event log</summary><ul id="log"></ul></details></aside>
+<button id="hide-l" class="edge" aria-label="Show or hide the exercise" data-vi-label="Ẩn hoặc hiện bài học"></button>
+<section id="schem"><div id="tabs"></div><button id="big" data-vi="Phóng to">Larger</button><div id="sheet"></div><footer id="field"><b></b><i lang="de"></i><span></span></footer></section>
+<button id="hide-r" class="edge" aria-label="Show or hide the drawing" data-vi-label="Ẩn hoặc hiện sơ đồ"></button>
+<div id="float">
+  <div id="motor-box"><div><b id="mst"></b><dl><dt data-vi="Tốc độ">Speed</dt><dd><span id="mrpm">0</span> <span data-vi="vòng/phút">rpm</span></dd><dt data-vi="Dòng ba pha">Phase currents</dt><dd><span id="mi">0 / 0 / 0</span> A</dd><dt data-vi="Áp mỗi cuộn">Winding voltage</dt><dd><span id="mv">0</span> V</dd></dl></div><div><label><span data-vi="Tải trên trục">Shaft load</span> <span id="loadv">60%</span><input type="range" id="load" min="0" max="1.8" step="0.05"></label><div id="sets" class="row"></div></div></div>
+  <div id="meter" hidden><div><div id="lcd"><b>----</b><i>V</i><span></span></div><div id="m-probes"><p><i class="r"></i><span id="pr"></span></p><p><i class="b"></i><span id="pb"></span></p></div></div><div><div class="modes"><button data-m="V">V~</button><button data-m="R">Ω</button><button data-m="C" data-vi="Thông mạch">Continuity</button><button data-m="M">MΩ</button><button data-m="A" data-vi="Kẹp A~">Clamp A~</button></div><div class="row"><button id="m-clear" data-vi="Nhấc que">Lift probes</button><button id="m-close" data-vi="Cất">Put away</button></div></div></div>
+  <div id="dial" hidden></div>
+</div>
+<div id="result" hidden></div>
+<div id="bottom">
+  <p id="trip" hidden></p>
+  <div id="toast" role="status" hidden></div>
+  <div id="sel" hidden></div>
+  <p id="help-line"></p>
+  <div id="dock">
+    <div id="colors" role="group" aria-label="Lead colour" data-vi-label="Màu dây"><button data-c="auto" data-vi="Tự chọn màu">Auto colour</button><button data-c="red" aria-label="Red" data-vi-label="Đỏ"></button><button data-c="blue" aria-label="Blue" data-vi-label="Xanh dương"></button><button data-c="gnye" aria-label="Green-yellow" data-vi-label="Vàng – xanh lá"></button><button data-c="black" aria-label="Black" data-vi-label="Đen"></button><button data-c="brown" aria-label="Brown" data-vi-label="Nâu"></button></div>
+    <div role="group" aria-label="Tools" data-vi-label="Công cụ"><button id="t-meter" data-vi="Đồng hồ đo">Meter</button><button id="t-xray" data-vi="Nhìn xuyên">X-ray</button><button id="t-flow" data-vi="Dòng điện">Current</button><button id="t-num" data-vi="Số cực">Numbers</button></div>
+    <div id="views" role="group" aria-label="View" data-vi-label="Góc nhìn"><button data-v="all" data-vi="Toàn cảnh">Overview</button><button data-v="dev" data-vi="Khí cụ">Devices</button><button data-v="ctl" data-vi="Nút, đèn">Buttons</button><button data-v="sup" data-vi="Nguồn">Supply</button><button data-v="mot" data-vi="Động cơ">Motor</button></div>
+    <div role="group" aria-label="Settings" data-vi-label="Cài đặt"><button id="t-snd" aria-pressed="true" data-vi="Âm thanh">Sound</button><button id="t-hq" aria-pressed="true" data-vi="Nét cao">High quality</button><button id="t-help" data-vi="Hướng dẫn">Help</button></div>
+  </div>
+</div>
+<div id="picker" hidden><div id="levels"></div></div>
+<dialog id="about"><h2 data-vi="Cách dùng">How to use it</h2>
+<ul><li data-vi="Kéo từ lỗ cắm này sang lỗ cắm kia để nối dây. Trên điện thoại: chạm cực thứ nhất, rồi chạm cực thứ hai.">Drag from one socket to another to place a lead. On a phone, tap the first terminal, then the second.</li><li data-vi="Chạm vào dây để chọn, nhấn Delete để tháo. Cực đã có phích thì phích sau cắm chồng lên phích trước như dây thật.">Click a lead to select it and press Delete to remove it. A second plug stacks on top of the first, as with real lab leads.</li><li data-vi="Giữ chuột trên nút nhấn để giữ nút. Nút đỏ khẩn cấp nhấn lần nữa để nhả.">Hold the mouse on a push button to keep it pressed. Press the red emergency stop again to release it.</li><li data-vi="Nhấn vào núm chỉnh của rơ le nhiệt hoặc Timer để đổi giá trị.">Click the dial of the overload relay or the timer to change its setting.</li><li data-vi="Rê chuột trên ký hiệu trong sơ đồ để thấy khí cụ tương ứng sáng lên trên bảng.">Point at a symbol in the drawing and the matching device lights up on the panel.</li></ul>
+<h3 data-vi="Phím tắt">Shortcuts</h3><p data-vi="P nguồn, M đồng hồ, X nhìn xuyên, H chỉ chỗ dây kế tiếp, 1–5 góc nhìn, Ctrl+Z hoàn tác, Esc thôi.">P supply, M meter, X x-ray, H show the next lead, 1–5 views, Ctrl+Z undo, Esc cancel.</p>
+<h3 data-vi="Mức độ chính xác">How accurate it is</h3><p data-vi="Vị trí lỗ cắm, số chân và cách đi dây lấy từ ảnh bảng thật và video PHAN ACADEMY. Trị số bên trong khí cụ (điện trở cuộn hút, đặc tính động cơ, đặc tính cắt của aptomat) là giá trị mô phỏng hợp lý, không phải datasheet. Nhãn C10 và C6 của aptomat cũng là giả định vì ảnh không đọc rõ. Bảo vệ nhiệt chạy nhanh gấp 12 lần để khỏi phải chờ. Khi làm ở xưởng, đối chiếu nhãn thiết bị và Tabellenbuch, và chỉ đóng điện khi có giáo viên cho phép.">Socket positions, terminal numbers and wiring follow photos of a real training panel and the PHAN ACADEMY videos. Values inside the devices (coil resistance, motor data, breaker curves and the ratings C10 and C6) are plausible simulation values, not datasheet figures. Thermal protection runs 12 times faster to avoid waiting. This is a learning tool and never replaces the safety rules for real equipment.</p>
+<h3 data-vi="Tên thương mại">Trademarks</h3><p data-vi="Siemens, SIRIUS, Schneider Electric, TeSys, LS và CKC thuộc về chủ sở hữu của chúng. Tên chỉ dùng để nhận ra thiết bị. Đồ hoạ 3D dùng three.js (giấy phép MIT).">Siemens, SIRIUS, Schneider Electric, TeSys, LS and CKC belong to their owners. The names only identify the devices shown. 3D graphics by three.js (MIT licence).</p>
+<button class="pri" data-vi="Đã hiểu">Got it</button></dialog>
+<script>/*JS*/</script>
+</body>
+</html>

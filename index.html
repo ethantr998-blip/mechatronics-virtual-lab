@@ -56,6 +56,10 @@ p { margin: 0; }
 .tool:hover h2 { text-decoration-color: currentColor; }
 .tool p { color: var(--soft); }
 
+/* The 3D lab gets the full width: picture left, text right */
+.tool.wide { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); gap: clamp(20px, 3vw, 36px); align-items: center; margin-bottom: clamp(8px, 2vw, 20px); }
+.tool.wide h2 { font-size: 34px; margin: 0 0 12px; }
+
 /* Title block, as on the bottom right of a technical drawing */
 .block { margin: clamp(40px, 6vw, 72px) 0 0 auto; max-width: 760px; border: 2px solid var(--ink); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); font-size: 15px; }
 .block div { padding: 8px 12px 10px; border-right: 1px solid var(--thin); border-bottom: 1px solid var(--thin); }
@@ -63,7 +67,7 @@ p { margin: 0; }
 .block dt { font-size: 13px; color: var(--soft); } .block dd { margin: 0; }
 
 @media (max-width: 820px) {
-  .hero, .tools { grid-template-columns: minmax(0, 1fr); }
+  .hero, .tools, .tool.wide { grid-template-columns: minmax(0, 1fr); }
   .hero .lead { max-width: none; }
   .block { grid-template-columns: minmax(0, 1fr); } .block div, .block div:nth-last-child(-n+3) { border-right: 0; border-bottom: 1px solid var(--thin); } .block div:last-child { border-bottom: 0; }
 }
@@ -124,6 +128,13 @@ p { margin: 0; }
     </section>
 
     <section class="tools" aria-label="Tools">
+      <a class="tool wide" href="wiring-lab-3d/" data-keep-lang>
+        <img src="docs/images/wiring-lab-3d.png" width="1280" height="800" alt="3D training panel with a wired motor starter, a running motor and the live circuit diagram">
+        <span>
+          <h2 data-vi="Bảng đấu nối 3D">3D wiring lab</h2>
+          <p data-vi="Cả một bảng thực hành dựng bằng 3D. Cắm từng sợi dây, đóng điện 400 V, nhìn xuyên vào contactor lúc nó hút và xem sơ đồ lên màu theo. 14 bài, từ một bóng đèn tới khởi động sao – tam giác và tìm lỗi.">A complete training panel in 3D. Plug every lead, switch on 400 V, look inside a contactor as it pulls in and watch the circuit diagram come alive. 14 exercises, from a single lamp to star-delta starting and fault finding.</p>
+        </span>
+      </a>
       <a class="tool" href="wiring-bench/" data-keep-lang>
         <img src="docs/images/wiring-bench.png" width="1280" height="800" alt="Control cabinet with a wired direct-on-line starter">
         <h2 data-vi="Bàn đấu dây tủ điện">Wiring bench</h2>
@@ -145,11 +156,11 @@ p { margin: 0; }
   <footer>
     <dl class="block">
       <div><dt data-vi="Người thực hiện">Drawn by</dt><dd><a href="https://github.com/ethantr998-blip">Tran Gia Phat</a></dd></div>
-      <div><dt data-vi="Công nghệ">Made with</dt><dd data-vi="HTML, CSS, JavaScript, không thư viện">HTML, CSS, JavaScript, no libraries</dd></div>
+      <div><dt data-vi="Công nghệ">Made with</dt><dd data-vi="HTML, CSS, JavaScript; three.js cho bảng 3D">HTML, CSS, JavaScript; three.js for the 3D lab</dd></div>
       <div><dt data-vi="Hỗ trợ">Assistance</dt><dd>AI, Claude Code</dd></div>
       <div><dt data-vi="Chủ đề bài đấu dây">Wiring topics after</dt><dd data-vi="khóa video của PHAN ACADEMY">PHAN ACADEMY video course</dd></div>
       <div><dt data-vi="Mục đích">Purpose</dt><dd data-vi="Học tập, không thay thế quy định an toàn điện">Learning. Never a substitute for safety rules on real equipment</dd></div>
-      <div><dt data-vi="Tên thương mại">Trademarks</dt><dd data-vi="S7-1200, TIA Portal thuộc Siemens">S7-1200 and TIA Portal belong to Siemens</dd></div>
+      <div><dt data-vi="Tên thương mại">Trademarks</dt><dd data-vi="S7-1200, TIA Portal thuộc Siemens. Tên thiết bị khác thuộc chủ sở hữu của chúng">S7-1200 and TIA Portal belong to Siemens. Other device names belong to their owners</dd></div>
     </dl>
   </footer>
 </div>
