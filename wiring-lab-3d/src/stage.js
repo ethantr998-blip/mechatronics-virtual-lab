@@ -51,8 +51,8 @@ export class Stage {
   view(k, dur = 0.8, o) {
     const v = { ...(VIEWS[k] || VIEWS.xray), ...o }, { l, r, t, b } = this.inset, fw = Math.max(200, this.w - l - r), fh = Math.max(180, this.h - t - b), tan = Math.tan((this.cam.fov * Math.PI) / 360) * 2;
     const dist = Math.max((v.h / tan) * (this.h / fh), (v.w / (tan * this.cam.aspect)) * (this.w / fw)) * 1.02, to = new THREE.Vector3(...v.c), pos = to.clone().addScaledVector(new THREE.Vector3(...v.d).normalize(), dist);
-    if (!dur) { this.cam.position.copy(pos); this.ctl.target.copy(to); this.ctl.update(); this.wake(4); return; }
-    this.tween = { a: this.cam.position.clone(), b: pos, c: this.ctl.target.clone(), d: to, t: 0, dur };
+    if (!dur) { this.cam.position.copy(pos); this.ctl.target.copy(to); this.ctl.update(); this.wake(4); return pos; }
+    this.tween = { a: this.cam.position.clone(), b: pos, c: this.ctl.target.clone(), d: to, t: 0, dur }; return pos;
   }
   setQuality(hq) { this.hq = hq; this.key.shadow.mapSize.setScalar(hq ? 4096 : 1536); this.key.shadow.map?.dispose(); this.key.shadow.map = null; this.resize(this.w, this.h); }
   frame(dt) {
